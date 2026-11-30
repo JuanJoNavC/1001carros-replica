@@ -33,6 +33,8 @@ Abre `http://127.0.0.1:4173`.
 
 La primera conexión crea las tablas e inyecta automáticamente el catálogo, las marcas y las agencias. En desarrollo, `npm run dev` y `npm start` cargan automáticamente el archivo local `.env`; `DATABASE_URL` sigue siendo obligatoria y `PG_POOL_MAX` controla el máximo de conexiones por proceso.
 
+El catálogo público contiene 51 fichas de demostración. Nueve modelos con vista 3D aparecen primero en `/catalogo`; el Geely EX5 con vista 3D está en «Nuevos». Las otras 41 fichas tienen al menos tres fotos referenciales de Wikimedia Commons, con enlace a su página de origen. Las galerías y los identificadores de Sketchfab se guardan en `vehicles` al sembrar la base. Los registros anteriores permanecen en PostgreSQL para conservar reservas e historial, aunque no aparezcan en el catálogo.
+
 ## Rutas
 
 - `/` — inicio.
@@ -67,7 +69,7 @@ El repositorio incluye `vercel.json` y una función serverless única en `api/in
 2. Desde **Storage**, instala Neon Postgres o conecta otro PostgreSQL.
 3. Verifica que el proyecto tenga la variable `DATABASE_URL` en Production, Preview y Development.
 4. Mantén Node.js `24.x`, definido también en `package.json`.
-5. Despliega. La función creará el esquema y los datos iniciales en la primera petición.
+5. Despliega. La primera petición a la API ejecuta la migración del esquema y actualiza el catálogo mediante la versión de semilla en `app_meta`. Las cuentas, reservas y prospectos existentes no se exportan a Git ni se sobrescriben.
 
 Para proveedores serverless usa una URL de conexión con pooler. No guardes `DATABASE_URL` en Git; `.env` está ignorado y `.env.example` solo contiene valores locales.
 
@@ -155,4 +157,4 @@ El chat del sitio usa un agente de IA (Claude, de Anthropic) cuando existe la va
 - **Reserva con monto libre**: mínimo USD 200; el cliente puede abonar más (opciones rápidas u otro monto) hasta el 30% del precio y máximo USD 5.000 por pago. Todo se descuenta del precio y es reembolsable.
 - **Agenda de test drive** (`/reservar/:id` o `/test-drive/:id`): agencia → fecha y hora (lun–vie 09:00–17:00, sáb 10:00–16:00, sin domingos; 2 horas de anticipación o 2 días si el carro se traslada de ciudad) → datos → confirmación con calendario (.ics), WhatsApp y mapa. Evita dos citas a la misma hora para el mismo carro y marca al cliente como «Cita agendada» en el panel del asesor.
 - **«Empezar ahora» → Tu camino de compra**: los pasos en línea del carro (test drive, cuota, parte de pago, reserva, documentos) con lo que el cliente ya hizo, el siguiente paso recomendado y cuánto le falta pagar.
-- **Vista 360°** (`viewer360.js`, three.js en `assets/vendor/three`): modelo 3D ilustrativo según el tipo y color del carro, con golpes y rayones simulados de la inspección de 150 puntos, marcados y explicados. Se abre desde la galería, el historial y el catálogo. En producción se reemplaza por fotos 360° reales del alistamiento.
+- **Vista 3D**: los diez carros con modelo público en Sketchfab usan el visor oficial incrustado, con enlace al autor. Las demás fichas conservan la vista ilustrativa de `viewer360.js`. Las fotos y los modelos 3D son referencias del modelo; pueden diferir de la unidad anunciada.

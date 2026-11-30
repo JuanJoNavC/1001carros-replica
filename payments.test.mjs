@@ -182,8 +182,8 @@ test("capa 2: el código de verificación controla el acceso al pago",async()=>{
 
 test("capa 1: límite diario de intentos por celular o correo",async()=>{
   const store=makeStore(),person={name:"Rita",email:"rita@example.com",phone:"0970000000"};
-  for(let i=0;i<5;i++)assert.equal((await call(store,"POST","/api/reservations",{vehicleId:11+i,...person},DEMO)).status,201);
-  const blocked=await call(store,"POST","/api/reservations",{vehicleId:20,...person,email:"otro@example.com"},DEMO);
+  for(let i=0;i<5;i++)assert.equal((await call(store,"POST","/api/reservations",{vehicleId:1+i,...person},DEMO)).status,201);
+  const blocked=await call(store,"POST","/api/reservations",{vehicleId:6,...person,email:"otro@example.com"},DEMO);
   assert.equal(blocked.status,429);
   await store.close();
 });
@@ -191,12 +191,12 @@ test("capa 1: límite diario de intentos por celular o correo",async()=>{
 test("capa 1: la reserva vence a las 72 h sin visita y el carro vuelve a estar disponible",async()=>{
   const store=makeStore();
   let clock=new Date("2026-11-20T15:00:00Z");const deps={...DEMO,now:()=>clock};
-  const {tx}=await createVerified(store,{vehicleId:21,...customer},deps);
+  const {tx}=await createVerified(store,{vehicleId:7,...customer},deps);
   const charge=await call(store,"POST","/api/sim-payphone/charge",{clientTransactionId:tx,method:"card",cardNumber:"4111111111111111"},deps);
   const paid=await call(store,"POST","/api/reservations/confirm",{clientTransactionId:tx,id:charge.body.id},deps);
   assert.equal(new Date(paid.body.item.expiresAt).toISOString(),"2026-11-23T15:00:00.000Z");
   clock=new Date("2026-11-23T15:00:01Z");
-  const vehicle=await call(store,"GET","/api/vehicles/21",null,deps);
+  const vehicle=await call(store,"GET","/api/vehicles/7",null,deps);
   assert.equal(vehicle.body.item.status,"available");
   assert.equal((await store.getReservation(tx)).status,"expired");
   await store.close();
@@ -205,7 +205,7 @@ test("capa 1: la reserva vence a las 72 h sin visita y el carro vuelve a estar d
 test("tras pagar: cédula opcional y visita agendada evitan el vencimiento",async()=>{
   const store=makeStore();
   let clock=new Date("2026-11-20T15:00:00Z");const deps={...DEMO,now:()=>clock};
-  const {tx}=await createVerified(store,{vehicleId:22,...customer},deps);
+  const {tx}=await createVerified(store,{vehicleId:8,...customer},deps);
   const unpaidDoc=await call(store,"POST",`/api/reservations/${tx}/document`,{documentId:"1710034065"},deps);
   assert.equal(unpaidDoc.status,409);
   const charge=await call(store,"POST","/api/sim-payphone/charge",{clientTransactionId:tx,method:"card",cardNumber:"5555555555554444"},deps);

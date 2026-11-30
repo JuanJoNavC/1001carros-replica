@@ -46,7 +46,7 @@ function bodyType(car) {
   if (c === "camioneta" || /hilux|d-max|luv|dmax|ranger|navara|bt-50|n200|montana|l200|frontier/.test(m)) return /n200/.test(m) ? "van" : "pickup";
   if (c === "van") return "van";
   if (c === "suv") return "suv";
-  if (/hatch|spark|swift|matiz|yaris|joy|picanto|rio stylus|i10|sail full|208|corsa|soluto/.test(m) && !/sedan|sedán/.test(m)) return "hatch";
+  if (/hatch|spark|swift|matiz|yaris|joy|picanto|rio stylus|i10|sail full|208|corsa/.test(m) && !/sedan|sedán/.test(m)) return "hatch";
   return "sedan";
 }
 const PROFILES = { // [x (fracción del largo, frente = +0,5), y (fracción del alto)]
