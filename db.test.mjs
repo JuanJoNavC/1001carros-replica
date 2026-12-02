@@ -17,9 +17,9 @@ test("acepta la variable POSTGRES_URL que provee la integración de Neon en Verc
 test("crea y siembra el catálogo PostgreSQL",async()=>{
   const store=memoryStore();
   await store.initialize();
-  assert.deepEqual(await store.counts(),{vehicles:51,agencies:7,brands:16,leads:0});
+  assert.deepEqual(await store.counts(),{vehicles:62,agencies:7,brands:16,leads:0});
   const stats=await store.stats();
-  assert.equal(stats.vehicles,51);
+  assert.equal(stats.vehicles,62);
   assert.ok(stats.cities>=4);
   const brands=await store.listBrands("seminuevos");
   assert.equal(brands.length,14);
@@ -47,7 +47,7 @@ test("cada vehículo sembrado conoce la agencia donde se encuentra",async()=>{
   await store.initialize();
   const agencies=await store.listAgencies(),names=agencies.map(agency=>agency.name);
   const vehicles=await store.listVehicles();
-  assert.equal(vehicles.length,51);
+  assert.equal(vehicles.length,62);
   for(const listed of vehicles){
     const vehicle=await store.getVehicle(listed.id);
     assert.ok(vehicle.agency,`${vehicle.code} sin agencia`);
@@ -63,7 +63,7 @@ test("cada ficha adicional tiene tres fotos distintas con fuente y las referenci
   const store=memoryStore();
   await store.initialize();
   const vehicles=await store.listVehicles();
-  assert.equal(vehicles.length,51);
+  assert.equal(vehicles.length,62);
   for(const vehicle of vehicles){
     if(vehicle.sketchfab_uid)assert.match(vehicle.sketchfab_uid,/^[a-f0-9]{32}$/,vehicle.code);
     assert.ok(vehicle.gallery.length>=(vehicle.sketchfab_uid?2:3),`${vehicle.code}: galería incompleta`);
@@ -76,15 +76,33 @@ test("cada ficha adicional tiene tres fotos distintas con fuente y las referenci
   await store.close();
 });
 
+test("las galerías muestran varios ángulos y ninguna foto se repite entre carros",async()=>{
+  const store=memoryStore();
+  await store.initialize();
+  const vehicles=await store.listVehicles(),seen=new Map();
+  for(const vehicle of vehicles){
+    assert.ok(vehicle.gallery.every(photo=>photo.angle),`${vehicle.code}: falta el ángulo`);
+    if(vehicle.code!=="DEMO-EX5-2026")assert.ok(vehicle.gallery.length>=3,`${vehicle.code}: menos de 3 fotos`);
+    for(const photo of vehicle.gallery){
+      assert.ok(!seen.has(photo.src),`${vehicle.code} repite una foto de ${seen.get(photo.src)}`);
+      seen.set(photo.src,vehicle.code);
+      assert.match(photo.thumb||photo.src,/^https:\/\/upload\.wikimedia\.org\//);
+    }
+  }
+  const average=[...seen.keys()].length/vehicles.length;
+  assert.ok(average>=4.5,`promedio de fotos por carro: ${average}`);
+  await store.close();
+});
+
 
 test("los nueve modelos 3D usados permanecen al inicio con cualquier orden",async()=>{
   const store=memoryStore();
   for(const sort of [undefined,"price-asc","price-desc","year-desc","mileage-asc"]){
     const cars=await store.listVehicles({catalogType:"usados",sort});
-    assert.equal(cars.length,47);
+    assert.equal(cars.length,57);
     assert.ok(cars.slice(0,9).every(car=>car.sketchfab_uid),sort);
     assert.ok(cars.slice(9).every(car=>!car.sketchfab_uid),sort);
   }
-  assert.equal((await store.listVehicles({catalogType:"nuevos"})).length,4);
+  assert.equal((await store.listVehicles({catalogType:"nuevos"})).length,5);
   await store.close();
 });

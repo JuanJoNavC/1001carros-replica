@@ -3,6 +3,7 @@ import pg from "pg";
 import { catalogModels } from "./catalog-media.mjs";
 import { referencePhotos } from "./vehicle-photos.mjs";
 import { extraPhotosForVehicle } from "./catalog-extra-photos.mjs";
+import { galleryForCode } from "./vehicle-galleries.mjs";
 
 const { Pool } = pg;
 
@@ -62,6 +63,19 @@ const vehicleSeed = [
   ["DEMO-EX5-2026","nuevos","suv","Quito","Geely","EX5",2026,0,"4x2","Automática","Eléctrico","Eléctrico","Plomo","Tela","China",29900,683,"Referencia 3D","",0],
   ["DEMO-CARNIVAL-2022","usados","van","Guayaquil","Kia","Carnival LXS",2022,42000,"4x2","Automática","Gasolina","3.5","Blanco","Tela","Por confirmar",32900,752,"Referencia 3D","",0],
   ["DEMO-K3-SEDAN-2024","seminuevos","automovil","Quito","Kia","K3 Sedán GT Line",2024,16500,"4x2","Automática","Gasolina","1.6","Plomo","Tela","Por confirmar",20900,478,"Ficha demo","",0],
+  // Fichas de demostración añadidas en diciembre de 2026 para ampliar el catálogo.
+  // Precio y kilometraje de ejemplo; fotos referenciales del modelo en Wikimedia Commons.
+  ["DEMO-KICKS-2021","seminuevos","suv","Quito","Nissan","Kicks Advance",2021,38500,"4x2","Automática CVT","Gasolina","1.6","Gris","Tela","México",18900,432,"Ficha demo","",0],
+  ["DEMO-KWID-2023","seminuevos","automovil","Guayaquil","Renault","Kwid Iconic",2023,21400,"4x2","Manual","Gasolina","1.0","Naranja","Tela","Brasil",11900,272,"Ficha demo","",0],
+  ["DEMO-YARISCROSS-2022","seminuevos","suv","Quito","Toyota","Yaris Cross XLS Hybrid",2022,29800,"4x2","Automática","Híbrido","1.5","Plomo","Tela","Japón",27900,638,"Ficha demo","",0],
+  ["DEMO-SPARKEUV-2025","nuevos","automovil","Quito","Chevrolet","Spark EUV Activ",2025,0,"4x2","Automática","Eléctrico","Eléctrico","Azul","Tela","China",19990,457,"Ficha demo","",0],
+  ["DEMO-FORTUNER-2021","usados","suv","Guayaquil","Toyota","Fortuner SRV 4x4",2021,68200,"4x4","Automática","Gasolina","4.0","Blanco","Cuero","Sudáfrica",42900,981,"Ficha demo","",0],
+  ["DEMO-CERATO-2021","usados","automovil","Cuenca","Kia","Cerato EX",2021,52300,"4x2","Automática","Gasolina","1.6","Plata","Tela","Corea del Sur",17500,400,"Ficha demo","",0],
+  ["DEMO-TUCSON-2022","seminuevos","suv","Quito","Hyundai","Tucson GLS",2022,34700,"4x2","Automática","Gasolina","2.0","Gris","Cuero","Corea del Sur",31900,729,"Ficha demo","",0],
+  ["DEMO-EXPLORER-2020","usados","suv","Quito","Ford","Explorer XLT",2020,71800,"4x4","Automática","Gasolina","2.3 Turbo","Blanco","Cuero","Estados Unidos",36900,844,"Ficha demo","",0],
+  ["DEMO-TRAILBLAZER-2022","seminuevos","suv","Guayaquil","Chevrolet","Trailblazer LT",2022,30500,"4x2","Automática","Gasolina","1.3 Turbo","Negro","Tela","Corea del Sur",22900,524,"Ficha demo","",0],
+  ["DEMO-SPORTAGE-2021","usados","suv","Ambato","Kia","Sportage LX",2021,58900,"4x2","Automática","Gasolina","2.0","Plata","Tela","Corea del Sur",23500,537,"Ficha demo","",0],
+  ["DEMO-DMAX-2021","usados","camioneta","Quito","Chevrolet","D-Max 3.0 CD 4x2",2021,64100,"4x2","Manual","Diesel","3.0","Gris","Tela","Tailandia",29900,684,"Ficha demo","",0],
 ];
 const brandSeed = [
   {slug:"geely",name:"Geely",used:["EX5"],fresh:["EX5"],logo:`<svg viewBox="0 0 100 40" role="img" aria-label="Geely"><text x="50" y="28" text-anchor="middle" font-size="24" font-family="sans-serif" font-weight="bold" fill="#1658a5">GEELY</text></svg>`},
@@ -128,7 +142,7 @@ const schemaSql=`
   CREATE TABLE IF NOT EXISTS sim_payments (id SERIAL PRIMARY KEY,client_tx_id TEXT NOT NULL REFERENCES reservations(client_tx_id),method TEXT NOT NULL,status_code INTEGER NOT NULL,amount_cents INTEGER NOT NULL,card_brand TEXT,last_digits TEXT,authorization_code TEXT,message TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
 `;
 
-const seedVersion="2026-11-29-expanded-catalog-1";
+const seedVersion="2026-12-01-galerias-1";
 const vehicleAgency={"U-31001":"1001Carros Cumbayá","N-11003":"1001Carros Bicentenario","U-31006":"1001Carros Carrión","U-31008":"1001Carros Chillos","U-31009":"1001Carros Sur","U-31002":"1001Carros Alcívar","N-11007":"1001Carros Daule","U-31012":"1001Carros Alcívar","U-31005":"1001Carros Daule","U-31004":"1001Carros Sur","N-11011":"1001Carros Sur","U-31010":"1001Carros Bicentenario"};
 const agencyForVehicle=row=>vehicleAgency[row[0]]??(row[3]==="Guayaquil"?"1001Carros Alcívar":row[3]==="Quito"?"1001Carros Bicentenario":"1001Carros Cumbayá");
 const vehicleColumns=["code","condition","category","city","brand","model","year","mileage","drive","transmission","fuel","engine","color","upholstery","origin","price","monthly","badge","image","featured","agency"];
@@ -140,7 +154,7 @@ async function seed(client){
   await client.query("UPDATE vehicles SET catalog_enabled=FALSE");
   for(const row of vehicleSeed.filter(item=>item[0]!=="ML-10023")){
     const model=catalogModels[row[0]]||null;
-    const gallery=model?referencePhotos[row[0]]:extraPhotosForVehicle(row,referencePhotos[row[0]]||[]);
+    const curated=galleryForCode(row[0]),gallery=curated.length?curated:model?referencePhotos[row[0]]:extraPhotosForVehicle(row,referencePhotos[row[0]]||[]);
     if(!gallery || gallery.length<(model?2:3) || new Set(gallery.map(photo=>photo.src)).size!==gallery.length)throw new Error(`Galería incompleta: ${row[0]}`);
     const values=[...row.slice(0,18),gallery[0].src,Boolean(row[19]),agencyForVehicle(row),true,model?.uid||null,model?.label||null,model?.year||null,JSON.stringify(gallery)];
     await client.query(`INSERT INTO vehicles (${[...vehicleColumns,"catalog_enabled","sketchfab_uid","sketchfab_label","sketchfab_year","gallery"].join(",")}) VALUES (${placeholders(values.length-1)},$${values.length}::jsonb) ON CONFLICT (code) DO UPDATE SET condition=EXCLUDED.condition,category=EXCLUDED.category,city=EXCLUDED.city,brand=EXCLUDED.brand,model=EXCLUDED.model,year=EXCLUDED.year,mileage=EXCLUDED.mileage,drive=EXCLUDED.drive,transmission=EXCLUDED.transmission,fuel=EXCLUDED.fuel,engine=EXCLUDED.engine,color=EXCLUDED.color,upholstery=EXCLUDED.upholstery,origin=EXCLUDED.origin,price=EXCLUDED.price,monthly=EXCLUDED.monthly,badge=EXCLUDED.badge,image=EXCLUDED.image,featured=EXCLUDED.featured,agency=EXCLUDED.agency,catalog_enabled=EXCLUDED.catalog_enabled,sketchfab_uid=EXCLUDED.sketchfab_uid,sketchfab_label=EXCLUDED.sketchfab_label,sketchfab_year=EXCLUDED.sketchfab_year,gallery=EXCLUDED.gallery`,values);
